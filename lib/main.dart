@@ -94,6 +94,12 @@ Future<void> _initAppPath() async {
 
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(
+      const ['Noto Color Emoji'],
+      await rootBundle.loadString('assets/fonts/NotoColorEmoji-OFL.txt'),
+    );
+  });
   MediaKit.ensureInitialized();
   await _initAppPath();
   try {

@@ -265,50 +265,30 @@ class LiveRoomChatPanel extends StatelessWidget {
         ),
       );
     }
-    final emots = obj.emots;
-    if (emots != null) {
-      RegExp regExp = RegExp(emots.keys.map(RegExp.escape).join('|'));
-      final List<InlineSpan> spanChildren = <InlineSpan>[];
-      obj.text.splitMapJoin(
-        regExp,
-        onMatch: (match) {
-          final key = match[0]!;
-          final emote = emots[key]!;
-          spanChildren.add(
-            WidgetSpan(
-              child: NetworkImgLayer(
-                src: emote.url,
-                type: .emote,
-                width: emote.width,
-                height: emote.height,
-              ),
-            ),
-          );
-          return '';
-        },
-        onNonMatch: (String nonMatchStr) {
-          spanChildren.add(
-            TextSpan(
-              text: nonMatchStr,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-              ),
-            ),
-          );
-          return '';
-        },
-      );
-      return TextSpan(children: spanChildren);
-    } else {
-      return TextSpan(
-        text: obj.text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 14,
+    const style = TextStyle(color: Colors.white, fontSize: 14);
+    if (obj.emots == null) return TextSpan(text: obj.text, style: style);
+    final children = <InlineSpan>[];
+    var offset = 0;
+    for (final span in obj.emoteRanges) {
+      if (span.start > offset) {
+        children.add(TextSpan(text: obj.text.substring(offset, span.start)));
+      }
+      children.add(
+        WidgetSpan(
+          child: NetworkImgLayer(
+            src: span.emote.url,
+            type: .emote,
+            width: span.emote.width,
+            height: span.emote.height,
+          ),
         ),
       );
+      offset = span.end;
     }
+    if (offset < obj.text.length) {
+      children.add(TextSpan(text: obj.text.substring(offset)));
+    }
+    return TextSpan(style: style, children: children);
   }
 
   void _showMsgMenu(

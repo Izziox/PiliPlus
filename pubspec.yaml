@@ -58,9 +58,7 @@ dependencies:
       path: cached_network_image
       ref: develop
   canvas_danmaku:
-    git:
-      url: https://github.com/bggRGjQaUbCoE/canvas_danmaku.git
-      ref: main
+    path: packages/canvas_danmaku
   catcher_2:
     git:
       url: https://github.com/My-Responsitories/catcher_2.git
@@ -265,6 +263,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - path: assets/fonts/NotoColorEmoji-OFL.txt
     - path: assets/images/
     - path: assets/images/logo/
     - path: assets/images/logo/ico/
@@ -291,3 +290,6 @@ flutter:
     - family: Noto Sans Math
       fonts:
         - asset: assets/fonts/NotoSansMath-Regular.ttf
+    - family: Noto Color Emoji
+      fonts:
+        - asset: assets/fonts/NotoColorEmoji.ttf

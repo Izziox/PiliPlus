@@ -1,7 +1,23 @@
 import 'package:material_ui/material_ui.dart'
-    show BorderRadius, Radius, BoxConstraints, ButtonStyle, VisualDensity;
+    show
+        BorderRadius,
+        Radius,
+        BoxConstraints,
+        ButtonStyle,
+        VisualDensity,
+        TextStyle;
 
 abstract final class Style {
+  static const fontFallback = [
+    'Noto Sans Math',
+    'Noto Sans',
+    'Noto Color Emoji',
+  ];
+  static const danmaku = TextStyle(
+    fontFamily: 'Noto Sans CJK SC',
+    fontFamilyFallback: fontFallback,
+  );
+
   static const cardSpace = 8.0;
   static const safeSpace = 12.0;
   static const mdRadius = BorderRadius.all(imgRadius);

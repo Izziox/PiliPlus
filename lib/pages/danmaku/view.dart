@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:PiliPlus/pages/danmaku/controller.dart';
 import 'package:PiliPlus/pages/danmaku/danmaku_model.dart';
@@ -175,7 +176,7 @@ class _PlDanmakuState extends State<PlDanmaku> {
       speed: playerController.playbackSpeed,
     );
     return DefaultTextStyle.merge(
-      style: const TextStyle(fontFamily: 'Noto Sans CJK SC'),
+      style: Style.danmaku,
       child: DanmakuScreen<DanmakuExtra>(
         createdController: (controller) {
           playerController.danmakuController = _controller = controller;

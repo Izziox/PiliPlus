@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/assets.dart';
+import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/extra_hittest_stack.dart';
 import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
@@ -885,7 +886,7 @@ class _LiveDanmakuState extends State<LiveDanmaku> {
   Widget build(BuildContext context) {
     final option = DanmakuOptions.get(notFullscreen: widget.notFullscreen);
     return DefaultTextStyle.merge(
-      style: const TextStyle(fontFamily: 'Noto Sans CJK SC'),
+      style: Style.danmaku,
       child: DanmakuScreen<DanmakuExtra>(
         createdController: (controller) =>
             widget.liveRoomController.danmakuController =

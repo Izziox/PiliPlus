@@ -63,11 +63,7 @@ abstract final class ThemeUtils {
       useMaterial3: true,
       colorScheme: colorScheme,
       fontFamily: fontFamily,
-      fontFamilyFallback: const [
-        'Noto Sans Math',
-        'Noto Sans',
-        'Noto Color Emoji',
-      ],
+      fontFamilyFallback: Style.fontFallback,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
         elevation: 0,

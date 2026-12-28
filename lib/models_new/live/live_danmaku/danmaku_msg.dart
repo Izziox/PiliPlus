@@ -23,12 +23,26 @@ class DanmakuMsg {
     this.medalInfo,
   });
 
+  /// Ranges are in the original message, so selection, copy and reports keep
+  /// the server text even when a token is displayed as an image.
+  Iterable<({int start, int end, BaseEmote emote})> get emoteRanges sync* {
+    if (uemote case final emote?) {
+      yield (start: 0, end: text.length, emote: emote);
+      return;
+    }
+    final map = emots;
+    if (map == null || map.isEmpty) return;
+    final keys = map.keys.where((key) => key.isNotEmpty).toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    if (keys.isEmpty) return;
+    final pattern = RegExp(keys.map(RegExp.escape).join('|'));
+    for (final match in pattern.allMatches(text)) {
+      yield (start: match.start, end: match.end, emote: map[match[0]]!);
+    }
+  }
+
   factory DanmakuMsg.fromPrefetch(Map<String, dynamic> obj) {
     final user = obj['user'];
-    BaseEmote? uemote;
-    if ((obj['emoticon']?['emoticon_unique'] as String?)?.isNotEmpty == true) {
-      uemote = BaseEmote.fromJson(obj['emoticon']);
-    }
     final checkInfo = obj['check_info'];
     Owner? reply;
     if (obj['reply'] case final Map map) {
@@ -43,10 +57,8 @@ class DanmakuMsg {
     return DanmakuMsg(
       name: user['base']['name'],
       text: obj['text'],
-      emots: (obj['emots'] as Map<String, dynamic>?)?.map(
-        (k, v) => MapEntry(k, BaseEmote.fromJson(v)),
-      ),
-      uemote: uemote,
+      emots: BaseEmote.parseMap(obj['emots']),
+      uemote: BaseEmote.tryParse(obj['emoticon']),
       reply: reply,
       extra: LiveDanmaku(
         id: obj['id_str'],

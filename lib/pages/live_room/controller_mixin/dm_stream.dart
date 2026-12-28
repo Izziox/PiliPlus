@@ -96,10 +96,6 @@ mixin _LiveDMStreamMixin
           }
           final Map<String, dynamic> extra = jsonDecode(content['extra']);
           final name = user['base']['name'];
-          BaseEmote? uemote;
-          if (first[13] case Map<String, dynamic> map) {
-            uemote = BaseEmote.fromJson(map);
-          }
           final checkInfo = info[9];
           final liveExtra = LiveDanmaku(
             id: extra['id_str'],
@@ -116,22 +112,22 @@ mixin _LiveDMStreamMixin
               name: extra['reply_uname'],
             );
           }
+          final message = DanmakuMsg(
+            name: name,
+            text: msg,
+            emots: BaseEmote.parseMap(extra['emots']),
+            uemote: BaseEmote.tryParse(first[13]),
+            extra: liveExtra,
+            reply: reply,
+            medalInfo: GlobalData().showMedal
+                ? UinfoMedal.lightMedal(user['medal'])
+                : null,
+          );
           addDm(
-            DanmakuMsg(
-              name: name,
-              text: msg,
-              emots: (extra['emots'] as Map<String, dynamic>?)?.map(
-                (k, v) => MapEntry(k, BaseEmote.fromJson(v)),
-              ),
-              uemote: uemote,
-              extra: liveExtra,
-              reply: reply,
-              medalInfo: GlobalData().showMedal
-                  ? UinfoMedal.lightMedal(user['medal'])
-                  : null,
-            ),
+            message,
             DanmakuContentItem(
               msg,
+              images: message.overlayImages(),
               color: DanmakuOptions.blockColorful
                   ? Colors.white
                   : DmUtils.decimalToColor(extra['color']),

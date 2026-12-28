@@ -32,8 +32,8 @@
 本分支 `linux-arm64-support` 在保持上游（[bggRGjQaUbCoE/PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus)）功能同步的基础上，额外提供：
 
 - **Linux ARM64 支持**：本机与 GitHub Actions 共用社区版 Flutter 构建脚本，提供 DEB、tar.gz 和 SHA-256 校验文件。
-- **中文字体显示修复**：修复 Linux 下中文/Emoji 字体显示为方块（口口口）的问题，
-  内置 Noto Sans CJK SC / Noto Sans / Noto Sans Math 字体并配置字体回退。
+- **字体显示**：内置 Noto Sans CJK SC、Noto Sans、Noto Sans Math 和 Noto Color Emoji，弹幕也使用这些字体回退。
+- **直播弹幕**：支持文字中的图片表情和整条表情，图片加载失败时保留文字。
 - **桌面交互**：保留首页刷新开关、白色悬浮按钮及 GTK 客户端标题栏的最小化、最大化和关闭按钮。
 - **播放**：Linux 默认优先 AVC 和 HEVC，在检测到高通 MSM VA-API 驱动时优先使用 `vaapi-copy`。播放信息中显示实际解码方式，用户设置优先。
 
