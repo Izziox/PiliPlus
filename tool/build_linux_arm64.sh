@@ -42,7 +42,9 @@ fi
 [[ $(git -C "$FLUTTER_ROOT" rev-parse HEAD) == "$revision" ]]
 tag=3.51.0-0.1.pre
 if ! git -C "$FLUTTER_ROOT" show-ref --verify --quiet "refs/tags/$tag"; then
-  git -C "$FLUTTER_ROOT" fetch --filter=tree:0 --no-tags --shallow-since=2026-11-04 \
+  # Git 2.56.1 can abort in pack-objects when deepening this shallow SDK
+  # with --filter=tree:0. Keep the short date range and fetch complete objects.
+  git -C "$FLUTTER_ROOT" fetch --no-tags --shallow-since=2026-11-04 \
     https://github.com/flutter/flutter.git "$revision" "refs/tags/$tag:refs/tags/$tag"
 fi
 [[ $(git -C "$FLUTTER_ROOT" rev-parse "$tag") == d040ef5c5c4c8be0948207fadd35e87305920146 ]]
