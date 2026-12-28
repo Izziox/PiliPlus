@@ -246,6 +246,10 @@ bash tool/build_linux_arm64.sh --with-tests
 
 工具链默认位于 `~/.cache/piliplus-linux-arm64`，可用 `PILIPLUS_ARM64_TOOLS` 指向另一个专用目录。`patch.ps1` 会重置该目录里的 Flutter 源码并修改专用 Pub 缓存，请勿放入日常开发用的 SDK。其他平台通过 `.fvmrc` 选择上游稳定版。
 
+Linux 使用 `media_kit_video` 的 `d01a1ed` 版本。启用硬件加速后，插件通过 GDK 获取 EGL 显示连接，在 Flutter 渲染线程上使用 GPU 输出原分辨率画面。可在终端查看 `H/W rendering` 及显卡名称。播放信息中的 `vaapi-copy` 只代表解码方式。
+
+构建时，GNU patch 只在构建目录内应用 [Linux 渲染补丁](linux/media_kit_video.patch)。关闭播放器时，插件等待当前帧渲染完成，再释放纹理和 EGL 上下文。软件渲染回退路径合并待处理的刷新请求，避免 GTK 主线程等待显示时间，并在缩放前处理旋转标记。更新插件时，请在 Wayland 和 X11 下复测横竖屏切换、带旋转标记的视频和连续进出播放器。检查帧率时同时观察 Flutter 纹理更新间隔，单看解码丢帧数可能漏掉卡顿。
+
 构建产物在 `dist/`。在该目录中执行 `sha256sum -c PiliPlus_linux_<版本>_arm64.sha256` 校验，然后用 `sudo apt install ./PiliPlus_linux_<版本>_arm64.deb` 安装，或解压 `.tar.gz` 后运行其中的 `./piliplus`。请将 `<版本>` 替换成实际版本号。
 
 ## 下载

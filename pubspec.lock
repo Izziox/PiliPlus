@@ -1238,8 +1238,8 @@ packages:
     dependency: "direct main"
     description:
       path: media_kit_video
-      ref: native
-      resolved-ref: "42ad16c34cd16ddc65f99cf2135aa6b5698dfb20"
+      ref: d01a1ed264a5a360aeeaaa3b41aecd93a0dbb226
+      resolved-ref: d01a1ed264a5a360aeeaaa3b41aecd93a0dbb226
       url: "https://github.com/bggRGjQaUbCoE/media-kit.git"
     source: git
     version: "1.2.5"

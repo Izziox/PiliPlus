@@ -1,0 +1,224 @@
+--- a/video_output.cc
++++ b/video_output.cc
+@@ -19,2 +19,4 @@
+
++void texture_gl_detach(TextureGL* self);
++
+ struct _VideoOutput {
+@@ -32,2 +34,4 @@
+   gint64 height;
++  gint64 software_rotation;
++  gint software_pending;
+   VideoOutputConfiguration configuration;
+@@ -43,3 +47,3 @@
+   VideoOutput* self = VIDEO_OUTPUT(object);
+-  self->destroyed = TRUE;
++  g_atomic_int_set(&self->destroyed, TRUE);
+
+@@ -54,2 +58,3 @@
+                                             FL_TEXTURE(self->texture_gl));
++    texture_gl_detach(self->texture_gl);
+
+@@ -86,2 +91,5 @@
+   if (self->texture_sw) {
++    if (g_atomic_int_get(&self->software_pending)) {
++      g_source_remove_by_user_data(self);
++    }
+     fl_texture_registrar_unregister_texture(self->texture_registrar,
+@@ -123,2 +131,27 @@
+
++static bool update_software_rotation(VideoOutput* self) {
++  gint64 rotation = 0;
++  if (mpv_get_property(self->handle, "video-params/rotate", MPV_FORMAT_INT64,
++                       &rotation) < 0 ||
++      rotation == self->software_rotation) {
++    return false;
++  }
++  const char* filter;
++  switch (rotation) {
++    case 90:  filter = "@pili-rotate:lavfi=[transpose=clock]"; break;
++    case 180: filter = "@pili-rotate:lavfi=[hflip,vflip]"; break;
++    case 270: filter = "@pili-rotate:lavfi=[transpose=cclock]"; break;
++    default:  filter = nullptr; break;
++  }
++  const char* command[] = {"vf", filter ? "add" : "remove",
++                           filter ? filter : "@pili-rotate", nullptr};
++  int result = mpv_command(self->handle, command);
++  if (result < 0) {
++    g_warning("Cannot update video rotation: %s", mpv_error_string(result));
++    return false;
++  }
++  self->software_rotation = rotation;
++  return true;
++}
++
+ // Since Flutter 3.38 the engine's EGL context is current on the raster thread
+@@ -257,3 +290,3 @@
+                       VideoOutput* self = (VideoOutput*)data;
+-                      if (self->destroyed) {
++                      if (g_atomic_int_get(&self->destroyed)) {
+                         return;
+@@ -314,2 +347,8 @@
+     self->texture_sw = texture_sw_new(self);
++    const char* clear_rotation[] = {"vf", "add", "@pili-orient:format=rotate=0",
++                                    nullptr};
++    if (mpv_command(self->handle, clear_rotation) < 0) {
++      g_warning("Cannot clear rotation metadata for software rendering");
++    }
++    mpv_set_option_string(self->handle, "video-timing-offset", "0.015");
+     if (fl_texture_registrar_register_texture(texture_registrar,
+@@ -325,6 +364,13 @@
+             [](void* data) {
+-              gdk_threads_add_idle(
++              VideoOutput* output = (VideoOutput*)data;
++              if (!g_atomic_int_compare_and_exchange(&output->software_pending,
++                                                     FALSE, TRUE)) {
++                return;
++              }
++              g_idle_add(
+                   [](gpointer data) -> gboolean {
+                     VideoOutput* self = (VideoOutput*)data;
+-                    if (self->destroyed) {
++                    g_atomic_int_set(&self->software_pending, FALSE);
++                    if (g_atomic_int_get(&self->destroyed) ||
++                        update_software_rotation(self)) {
+                       return FALSE;
+@@ -336,4 +382,6 @@
+                       gint32 size[]{(gint32)width, (gint32)height};
+-                      gint32 pitch = 4 * (gint32)width;
++                      size_t pitch = 4 * width;
++                      int block = 0;
+                       mpv_render_param params[]{
++                          {MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME, &block},
+                           {MPV_RENDER_PARAM_SW_SIZE, size},
+@@ -432,3 +480,3 @@
+
+-  mpv_node params;
++  mpv_node params{};
+   mpv_get_property(self->handle, "video-out-params", MPV_FORMAT_NODE, &params);
+@@ -482,3 +530,3 @@
+
+-  mpv_node params;
++  mpv_node params{};
+   mpv_get_property(self->handle, "video-out-params", MPV_FORMAT_NODE, &params);
+--- a/texture_gl.cc
++++ b/texture_gl.cc
+@@ -9,2 +9,3 @@
+ #include "include/media_kit_video/texture_gl.h"
++#include "include/media_kit_video/isolated_egl.h"
+
+@@ -50,2 +51,4 @@
+   VideoOutput* video_output;
++  GMutex render_mutex;
++  EGLContext cleanup_context;
+ };
+@@ -55,2 +58,3 @@
+ static void texture_gl_init(TextureGL* self) {
++  g_mutex_init(&self->render_mutex);
+   self->name = 0;
+@@ -66,53 +70,25 @@
+
+-static void texture_gl_dispose(GObject* object) {
+-  TextureGL* self = TEXTURE_GL(object);
+-  VideoOutput* video_output = self->video_output;
+-
+-  // Save current context
+-  EGLDisplay current_display = eglGetCurrentDisplay();
+-  EGLContext current_context = eglGetCurrentContext();
+-  EGLSurface current_draw = eglGetCurrentSurface(EGL_DRAW);
+-  EGLSurface current_read = eglGetCurrentSurface(EGL_READ);
+-
+-  // Clean up Flutter's texture (in Flutter's context)
+-  if (self->name != 0) {
+-    glDeleteTextures(1, &self->name);
+-    self->name = 0;
+-  }
+-
+-  // Clean up EGLImage
+-  if (self->egl_image != EGL_NO_IMAGE_KHR && video_output != NULL) {
+-    EGLDisplay egl_display = video_output_get_egl_display(video_output);
+-    eglDestroyImageKHR(egl_display, self->egl_image);
+-    self->egl_image = EGL_NO_IMAGE_KHR;
++void texture_gl_detach(TextureGL* self) {
++  g_autoptr(GMutexLocker) lock = g_mutex_locker_new(&self->render_mutex);
++  EGLDisplay display = video_output_get_egl_display(self->video_output);
++  self->video_output = nullptr;
++  if (self->egl_image != EGL_NO_IMAGE_KHR) {
++    eglDestroyImageKHR(display, self->egl_image);
+   }
+-
+-  // Clean up mpv's OpenGL resources (in mpv's isolated context)
+-  if (video_output != NULL) {
+-    EGLDisplay egl_display = video_output_get_egl_display(video_output);
+-    EGLContext egl_context = video_output_get_egl_context(video_output);
+-
+-    if (egl_context != EGL_NO_CONTEXT) {
+-      eglMakeCurrent(egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, egl_context);
+-
+-      if (self->mpv_texture != 0) {
+-        glDeleteTextures(1, &self->mpv_texture);
+-        self->mpv_texture = 0;
+-      }
+-      if (self->fbo != 0) {
+-        glDeleteFramebuffers(1, &self->fbo);
+-        glDeleteTextures(1, &self->export_texture);
+-        glDeleteFramebuffers(1, &self->export_fbo);
+-        self->fbo = 0;
+-      }
+-
+-      // Restore previous context
+-      eglMakeCurrent(current_display, current_draw, current_read, current_context);
++  if (self->cleanup_context != EGL_NO_CONTEXT) {
++    IsolatedEglSaved saved;
++    EGLint error;
++    if (isolated_egl_enter(display, self->cleanup_context, &saved, &error)) {
++      glDeleteTextures(1, &self->name);
++    } else {
++      g_warning("Cannot release Flutter video texture: 0x%x", error);
+     }
++    isolated_egl_leave(display, &saved);
++    eglDestroyContext(display, self->cleanup_context);
+   }
+-
+-  self->current_width = 1;
+-  self->current_height = 1;
+-  self->video_output = NULL;
+-  G_OBJECT_CLASS(texture_gl_parent_class)->dispose(object);
++}
++
++static void texture_gl_finalize(GObject* object) {
++  g_mutex_clear(&TEXTURE_GL(object)->render_mutex);
++  G_OBJECT_CLASS(texture_gl_parent_class)->finalize(object);
+ }
+@@ -121,3 +97,3 @@
+   FL_TEXTURE_GL_CLASS(klass)->populate = texture_gl_populate_texture;
+-  G_OBJECT_CLASS(klass)->dispose = texture_gl_dispose;
++  G_OBJECT_CLASS(klass)->finalize = texture_gl_finalize;
+ }
+@@ -137,4 +113,20 @@
+                                      GError** error) {
+-  TextureGL* self = TEXTURE_GL(texture);
++  g_autoptr(TextureGL) self = TEXTURE_GL(g_object_ref(texture));
++  g_autoptr(GMutexLocker) lock = g_mutex_locker_new(&self->render_mutex);
+   VideoOutput* video_output = self->video_output;
++  if (!video_output) {
++    g_set_error_literal(error, G_IO_ERROR, G_IO_ERROR_CLOSED, "Video output closed");
++    return FALSE;
++  }
++  if (self->name == 0) {
++    EGLDisplay display = eglGetCurrentDisplay();
++    EGLConfig config = isolated_egl_choose_config(display);
++    EGLint attributes[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
++    self->cleanup_context = eglCreateContext(
++        display, config, eglGetCurrentContext(), attributes);
++    if (self->cleanup_context == EGL_NO_CONTEXT) {
++      g_warning("Cannot create shared context for texture cleanup: 0x%x",
++                eglGetError());
++    }
++  }
+
+@@ -227,3 +219,3 @@
+       // Free previous Flutter texture
+-      if (!first_frame && self->name != 0) {
++      if (self->name != 0) {
+         glDeleteTextures(1, &self->name);

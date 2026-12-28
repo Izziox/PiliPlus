@@ -225,7 +225,7 @@ dependency_overrides:
     git:
       url: https://github.com/bggRGjQaUbCoE/media-kit.git
       path: media_kit_video
-      ref: native
+      ref: d01a1ed264a5a360aeeaaa3b41aecd93a0dbb226
 
 dev_dependencies:
   flutter_test:

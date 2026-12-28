@@ -86,6 +86,31 @@ endif()
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+if(TARGET media_kit_video_plugin)
+  get_target_property(video_sources media_kit_video_plugin SOURCES)
+endif()
+if("video_output.cc" IN_LIST video_sources)
+  get_target_property(video_source_dir media_kit_video_plugin SOURCE_DIR)
+  get_target_property(video_build_dir media_kit_video_plugin BINARY_DIR)
+  set(video_patch "${CMAKE_CURRENT_SOURCE_DIR}/media_kit_video.patch")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${video_patch}")
+  foreach(source IN ITEMS video_output.cc texture_gl.cc)
+    configure_file("${video_source_dir}/${source}" "${video_build_dir}/${source}" COPYONLY)
+    list(REMOVE_ITEM video_sources "${source}")
+    list(APPEND video_sources "${video_build_dir}/${source}")
+  endforeach()
+  execute_process(
+    COMMAND patch --batch --forward --fuzz=0 --ignore-whitespace -p1 -i "${video_patch}"
+    WORKING_DIRECTORY "${video_build_dir}"
+    RESULT_VARIABLE patch_result
+  )
+  if(NOT patch_result STREQUAL "0")
+    message(FATAL_ERROR "Cannot patch media_kit_video. Check GNU patch and the plugin revision.")
+  endif()
+  set_property(TARGET media_kit_video_plugin PROPERTY SOURCES ${video_sources})
+  target_include_directories(media_kit_video_plugin PRIVATE "${video_source_dir}")
+endif()
+
 
 # === Installation ===
 # By default, "installing" just makes a relocatable bundle in the build
