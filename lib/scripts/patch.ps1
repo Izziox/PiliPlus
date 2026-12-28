@@ -264,6 +264,9 @@ try {
 }
 
 flutter pub get
+if ($LASTEXITCODE -ne 0) {
+    throw "flutter pub get failed with exit code $LASTEXITCODE"
+}
 
 $MaterialUiDir = Get-ChildItem "$PubCacheDir/hosted/pub.dev" -Directory |
     Where-Object { $_.Name -like "material_ui-*" } |

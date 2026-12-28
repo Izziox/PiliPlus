@@ -225,15 +225,21 @@
 
 <br/>
 
+## Linux ARM64 云端构建
+
+推送到 `linux-arm64-support` 或 `main` 后，GitHub Actions 会在 Ubuntu 26.04 ARM64 上使用社区版 Flutter 原生编译。也可以打开 [Build for Linux arm64](https://github.com/Izziox/PiliPlus/actions/workflows/linux_arm64.yml)，点击 **Run workflow** 单独构建。多平台工作流 **Build** 中的 **Build Linux-arm64** 调用同一流程。
+
+构建前会运行 Linux 偏好设置和直播弹幕测试。构建后会核对版本、架构、校验值和两种包的内容。通过后，在该次运行的 **Artifacts** 下可分别下载 `.deb`、`.tar.gz` 和 `.sha256`，将三个文件放在同一目录即可按下文校验。
+
+普通推送或留空 `tag` 时只上传构建产物。手动运行时填写 `tag` 才会将这三个文件发布到[对应的 GitHub Release](https://github.com/Izziox/PiliPlus/releases)。
+
 ## Linux ARM64 原生构建
 
 在 Ubuntu 26.04 ARM64 上，从仓库根目录执行以下命令。先检查 apt 的安装计划，设备专用的 Mesa 或系统库不应为构建被替换。
 
 ```bash
-sudo apt-get install --no-install-recommends build-essential clang cmake ninja-build pkg-config \
-  libgtk-3-dev libasound2-dev libmpv-dev libwebkit2gtk-4.1-dev libxi-dev liblzma-dev \
-  libblkid-dev elfutils file git curl ca-certificates xz-utils unzip python3
-bash tool/build_linux_arm64.sh
+xargs -a tool/linux_arm64_packages.txt sudo apt-get install --no-install-recommends
+bash tool/build_linux_arm64.sh --with-tests
 ```
 
 脚本会下载并校验 [Flutter-SDK-ARM64 社区包](https://github.com/zhzhzhy/Flutter-SDK-ARM64/releases/tag/Flutter-SDK-2026-11-06) 和 PowerShell，补齐社区包浅克隆缺少的 Git 版本信息。首次运行时，Flutter 会按引擎版本获取对应的 ARM64 Dart、引擎和构建工具。网络受限时可在运行前设置 `FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn`。
@@ -244,7 +250,7 @@ bash tool/build_linux_arm64.sh
 
 ## 下载
 
-可以从 [Releases](https://github.com/bggRGjQaUbCoE/PiliPlus/releases) 下载，或克隆仓库拉取代码后在本地编译。
+Linux ARM64 请使用本分支的 [Actions 构建产物](https://github.com/Izziox/PiliPlus/actions/workflows/linux_arm64.yml) 或 [Releases](https://github.com/Izziox/PiliPlus/releases)。其他平台可从[上游 Releases](https://github.com/bggRGjQaUbCoE/PiliPlus/releases) 下载。
 
 <br/>
 

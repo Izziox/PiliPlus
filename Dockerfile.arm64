@@ -4,10 +4,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PILIPLUS_ARM64_TOOLS=/opt/piliplus-arm64 \
     CI=true
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl git unzip xz-utils clang cmake ninja-build pkg-config \
-    build-essential libgtk-3-dev libasound2-dev libmpv-dev libwebkit2gtk-4.1-dev \
-    libxi-dev liblzma-dev libblkid-dev elfutils file python3 && \
+COPY tool/linux_arm64_packages.txt /opt/bootstrap/tool/
+RUN apt-get update && \
+    xargs -a /opt/bootstrap/tool/linux_arm64_packages.txt apt-get install -y --no-install-recommends && \
     rm -rf /var/lib/apt/lists/* && \
     git config --system --add safe.directory /workspace
 

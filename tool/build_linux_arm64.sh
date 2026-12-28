@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+case ${1:-} in
+  ''|--prepare|--with-tests) ;;
+  *) echo "Usage: $0 [--prepare|--with-tests]" >&2; exit 2 ;;
+esac
+
 if [[ $(uname -s)-$(uname -m) != Linux-aarch64 ]]; then
   echo 'Run this build on Linux ARM64.' >&2
   exit 1
@@ -18,7 +23,7 @@ mkdir -p "$HOME" "$tools/downloads"
 fetch() {
   local name=$1 url=$2 digest=$3
   if [[ ! -f $name ]]; then
-    curl -fL --retry 4 --retry-all-errors --connect-timeout 15 "$url" -o "$name.part"
+    curl -fsSL --retry 4 --retry-all-errors --connect-timeout 15 "$url" -o "$name.part"
     printf '%s  %s\n' "$digest" "$name.part" | sha256sum -c -
     mv "$name.part" "$name"
   else
@@ -62,6 +67,10 @@ else
   count=$(git rev-list --count HEAD)
 fi
 pwsh -NoProfile -NonInteractive -File lib/scripts/patch.ps1 Linux
+if [[ ${1:-} == --with-tests ]]; then
+  flutter --no-version-check test --no-pub -r expanded \
+    test/utils/linux_preferences_test.dart test/pages/live_room
+fi
 mkdir -p build/linux/arm64/release
 fetch "$tools/downloads/mimalloc-2.1.2.tar.gz" https://codeload.github.com/microsoft/mimalloc/tar.gz/refs/tags/v2.1.2 \
   2b1bff6f717f9725c70bf8d79e4786da13de8a270059e4ba0bdd262ae7be46eb
