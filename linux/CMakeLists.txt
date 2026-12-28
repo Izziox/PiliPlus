@@ -71,6 +71,12 @@ set_target_properties(${BINARY_NAME}
 )
 
 
+# Only the Android code uses JNI. The optional Flutter plugin otherwise
+# bundles libdartjni.so linked to the build host's JVM when a JDK is present.
+if(FLUTTER_TARGET_PLATFORM STREQUAL "linux-arm64")
+  set(CMAKE_DISABLE_FIND_PACKAGE_JNI TRUE)
+endif()
+
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)

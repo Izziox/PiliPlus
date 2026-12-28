@@ -12,6 +12,12 @@ for binary in "$bundle/piliplus" "$bundle"/lib/*.so*; do
     echo "Not an ARM64 binary: $binary" >&2
     exit 1
   }
+  # A runner with a JDK can resolve libjvm even though end users lack it.
+  deps=$(LD_LIBRARY_PATH="$PWD/$bundle/lib" ldd "$binary")
+  if grep -E '=> not found|libjvm\.so' <<< "$deps" >&2; then
+    echo "Unsupported or missing dependency in $binary" >&2
+    exit 1
+  fi
 done
 
 mkdir -p dist
