@@ -12,8 +12,14 @@ for binary in "$bundle/piliplus" "$bundle"/lib/*.so*; do
     echo "Not an ARM64 binary: $binary" >&2
     exit 1
   }
+  # The build tree can satisfy a stale plugin RUNPATH even on a clean runner.
+  if readelf -d "$binary" | grep -F "$PWD/" >&2; then
+    echo "Build directory referenced by $binary" >&2
+    exit 1
+  fi
+  # Check each file's own search path without helping it find bundled libraries.
+  deps=$(env -u LD_LIBRARY_PATH ldd "$binary")
   # A runner with a JDK can resolve libjvm even though end users lack it.
-  deps=$(LD_LIBRARY_PATH="$PWD/$bundle/lib" ldd "$binary")
   if grep -E '=> not found|libjvm\.so' <<< "$deps" >&2; then
     echo "Unsupported or missing dependency in $binary" >&2
     exit 1

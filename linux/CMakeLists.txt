@@ -71,10 +71,15 @@ set_target_properties(${BINARY_NAME}
 )
 
 
-# Only the Android code uses JNI. The optional Flutter plugin otherwise
-# bundles libdartjni.so linked to the build host's JVM when a JDK is present.
 if(FLUTTER_TARGET_PLATFORM STREQUAL "linux-arm64")
+  # Only Android uses JNI. Avoid linking the build host's JVM when a JDK is present.
   set(CMAKE_DISABLE_FIND_PACKAGE_JNI TRUE)
+
+  # Flutter copies plugins with install(FILES), so CMake never rewrites their
+  # build RPATH. Link them to the adjacent Flutter library from the start.
+  # The runner was already defined above with its own $ORIGIN/lib path.
+  set(CMAKE_INSTALL_RPATH "$ORIGIN")
+  set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
 endif()
 
 # Generated plugin build rules, which manage building the plugins and adding
