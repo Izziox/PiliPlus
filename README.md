@@ -7,7 +7,9 @@
 <div align="center">
     <h1>PiliPlus</h1>
 <div align="center">
-    
+
+中文 | [English](README.en.md)
+
 ![GitHub repo size](https://img.shields.io/github/repo-size/bggRGjQaUbCoE/PiliPlus) 
 ![GitHub Repo stars](https://img.shields.io/github/stars/bggRGjQaUbCoE/PiliPlus) 
 ![GitHub all releases](https://img.shields.io/github/downloads/bggRGjQaUbCoE/PiliPlus/total) 
@@ -29,12 +31,11 @@
 
 本分支 `linux-arm64-support` 在保持上游（[bggRGjQaUbCoE/PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus)）功能同步的基础上，额外提供：
 
-- **Linux ARM64 支持**：新增 GitHub Actions 云编译工作流（`.github/workflows/linux_arm64.yml`），
-  使用 Flutter-SDK-ARM64 社区 SDK（Flutter 3.48.0-0.2.pre，2026-07-02）自动构建 Linux ARM64 版本。
+- **Linux ARM64 支持**：本机与 GitHub Actions 共用社区版 Flutter 构建脚本，提供 DEB、tar.gz 和 SHA-256 校验文件。
 - **中文字体显示修复**：修复 Linux 下中文/Emoji 字体显示为方块（口口口）的问题，
   内置 Noto Sans CJK SC / Noto Sans / Noto Sans Math 字体并配置字体回退。
-- **预编译产物**：在 GitHub Release 中提供 `PiliPlus_linux_<version>_arm64.deb` 与 `.tar.gz`，
-  可直接在 ARM64 Linux（如 Ubuntu 24.04）上安装使用。
+- **桌面交互**：保留首页刷新开关、白色悬浮按钮及 GTK 客户端标题栏的最小化、最大化和关闭按钮。
+- **播放**：Linux 默认优先 AVC 和 HEVC，在检测到高通 MSM VA-API 驱动时优先使用 `vaapi-copy`。播放信息中显示实际解码方式，用户设置优先。
 
 > 其余功能与上游主分支保持一致，并定期同步上游最新代码。
 
@@ -224,53 +225,26 @@
 
 <br/>
 
-## Linux ARM64 编译与修复
+## Linux ARM64 原生构建
 
-### 编译环境
-
-由于官方Flutter SDK不提供ARM64 Linux版本，我们使用社区编译的Flutter SDK：
-
-- **Flutter SDK**: https://github.com/zhzhzhy/Flutter-SDK-ARM64
-
-### 中文字体显示修复
-
-在ARM64环境下编译后，中文字体显示为方块（口口口）的问题已修复。修复过程如下：
-
-**问题根因：**
-1. `pubspec.yaml` 中配置的字体family名称 `NotoSansSC` 与字体文件内部实际名称 `"Noto Sans CJK SC"` 不匹配
-2. `ThemeData` 中未设置默认字体，导致Flutter使用系统默认字体渲染中文，但ARM64环境下系统默认字体可能不支持中文
-
-**修复方案：**
-1. 修改 [pubspec.yaml](file:///home/xieyizhou/PiliPlus/pubspec.yaml#L284-L286)：将字体family名称改为 `"Noto Sans CJK SC"`
-2. 修改 [theme_utils.dart](file:///home/xieyizhou/PiliPlus/lib/utils/theme_utils.dart#L45)：在 `ThemeData` 中添加 `fontFamily: 'Noto Sans CJK SC'`
-
-### 手动编译步骤
+在 Ubuntu 26.04 ARM64 上，从仓库根目录执行以下命令。先检查 apt 的安装计划，设备专用的 Mesa 或系统库不应为构建被替换。
 
 ```bash
-# 1. 安装依赖
-sudo apt-get install clang cmake libgtk-3-dev ninja-build libayatana-appindicator3-dev libmpv-dev webkit2gtk-4.1
-
-# 2. 下载Flutter ARM64 SDK
-wget https://github.com/zhzhzhy/Flutter-SDK-ARM64/releases/download/3.44.4/flutter_linux_arm64_3.44.4-stable.tar.xz
-tar xf flutter_linux_arm64_3.44.4-stable.tar.xz
-
-# 3. 配置Flutter
-export PATH="$PATH:/path/to/flutter/bin"
-flutter config --enable-linux-desktop
-
-# 4. 构建项目
-cd PiliPlus
-flutter pub get
-flutter build linux --release
-
-# 5. 打包deb（可选）
-VERSION=$(grep -E '^version:' pubspec.yaml | awk '{print $2}')
-# 参考 .github/workflows/linux_arm64.yml 中的打包流程
+sudo apt-get install --no-install-recommends build-essential clang cmake ninja-build pkg-config \
+  libgtk-3-dev libasound2-dev libmpv-dev libwebkit2gtk-4.1-dev libxi-dev liblzma-dev \
+  libblkid-dev elfutils file git curl ca-certificates xz-utils unzip python3
+bash tool/build_linux_arm64.sh
 ```
+
+脚本会下载并校验 [Flutter-SDK-ARM64 社区包](https://github.com/zhzhzhy/Flutter-SDK-ARM64/releases/tag/Flutter-SDK-2026-11-06) 和 PowerShell，补齐社区包浅克隆缺少的 Git 版本信息。首次运行时，Flutter 会按引擎版本获取对应的 ARM64 Dart、引擎和构建工具。网络受限时可在运行前设置 `FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn`。
+
+工具链默认位于 `~/.cache/piliplus-linux-arm64`，可用 `PILIPLUS_ARM64_TOOLS` 指向另一个专用目录。`patch.ps1` 会重置该目录里的 Flutter 源码并修改专用 Pub 缓存，请勿放入日常开发用的 SDK。其他平台通过 `.fvmrc` 选择上游稳定版。
+
+构建产物在 `dist/`。在该目录中执行 `sha256sum -c PiliPlus_linux_<版本>_arm64.sha256` 校验，然后用 `sudo apt install ./PiliPlus_linux_<版本>_arm64.deb` 安装，或解压 `.tar.gz` 后运行其中的 `./piliplus`。请将 `<版本>` 替换成实际版本号。
 
 ## 下载
 
-可以通过右侧release进行下载或拉取代码到本地进行编译
+可以从 [Releases](https://github.com/bggRGjQaUbCoE/PiliPlus/releases) 下载，或克隆仓库拉取代码后在本地编译。
 
 <br/>
 

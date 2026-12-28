@@ -70,7 +70,7 @@ jobs:
               uses: actions/setup-java@v5
               with:
                   distribution: "zulu"
-                  java-version: "17"
+                  java-version: "21"
                   cache: "gradle"
                   cache-dependency-path: |
                       android/*.gradle*
@@ -81,7 +81,7 @@ jobs:
               id: flutter-action
               with:
                   channel: stable
-                  flutter-version: 3.47.4
+                  flutter-version-file: .fvmrc
                   cache: true
 
             - name: Apply Patch

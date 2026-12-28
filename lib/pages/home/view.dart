@@ -6,8 +6,8 @@ import 'package:PiliPlus/pages/common/common_page.dart';
 import 'package:PiliPlus/pages/home/controller.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/pages/mine/controller.dart';
+import 'package:PiliPlus/pages/rcmd/controller.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
-import 'package:PiliPlus/utils/extension/size_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -79,8 +79,7 @@ class _HomePageState extends CommonPageState<HomePage>
       children: [
         Column(
           children: [
-            if (!_mainController.useSideBar &&
-                MediaQuery.sizeOf(context).isPortrait)
+            if (!_mainController.useSideBar && MediaQuery.isPortraitOf(context))
               customAppBar(),
             tabBar,
             Expanded(
@@ -102,7 +101,9 @@ class _HomePageState extends CommonPageState<HomePage>
             // 底部导航悬浮绘制在内容之上，FAB 需垫高避让
             bottom:
                 MediaQuery.viewPaddingOf(context).bottom +
-                (_mainController.useBottomNav ? 88.0 : kFloatingActionButtonMargin),
+                (_mainController.useBottomNav
+                    ? 88.0
+                    : kFloatingActionButtonMargin),
             child: FloatingActionButton(
               heroTag: null,
               tooltip: '刷新',
@@ -110,7 +111,12 @@ class _HomePageState extends CommonPageState<HomePage>
               foregroundColor: const Color(0xDD000000),
               onPressed: () {
                 feedBack();
-                _homeController.onRefresh();
+                final controller = _homeController.controller;
+                if (controller is RcmdController) {
+                  controller.toTopAndRefresh();
+                } else {
+                  controller.onRefresh();
+                }
               },
               child: const Icon(Icons.refresh_rounded),
             ),
