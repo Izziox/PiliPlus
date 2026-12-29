@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import ssl
 import subprocess
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
@@ -72,6 +73,17 @@ def check_libs(apk, abi):
         return len(libs)
 
 
+def signer_sha256(signer, apk):
+    # Verify the APK first. Hash the DER certificate rather than parsing
+    # human-readable signer labels, which vary across build-tools versions.
+    result = subprocess.check_output(
+        [signer, 'verify', '--print-certs', '--print-certs-pem', apk], text=True)
+    certs = re.findall(r'-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----',
+                       result, re.S)
+    require(len(certs) == 1, f'Expected one signer certificate for {apk}, got {len(certs)}')
+    return hashlib.sha256(ssl.PEM_cert_to_DER_cert(certs[0])).hexdigest()
+
+
 def main():
     signer = Path(os.environ['ANDROID_HOME']) / 'build-tools/37.0.0/apksigner'
     source = Path('build/app/outputs/flutter-apk')
@@ -80,12 +92,10 @@ def main():
     reports, sums = {}, []
     for abi in ARCH:
         apk = source / f'app-{abi}-release.apk'
-        result = subprocess.check_output([signer, 'verify', '--verbose', '--print-certs', apk], text=True)
-        certs = re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})$', result, re.M)
-        require(len(certs) == 1, f'Expected a single signer for {abi}')
+        fingerprint = signer_sha256(signer, apk)
         xml = subprocess.check_output(['apkanalyzer', 'manifest', 'print', apk])
         info = check_manifest(xml)
-        info.update(signerSHA256=certs[0], nativeLibraries=check_libs(apk, abi))
+        info.update(signerSHA256=fingerprint, nativeLibraries=check_libs(apk, abi))
         with apk.open('rb') as stream:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         dest = out / f'PiliPlus-TV-dev-{abi}.apk'
