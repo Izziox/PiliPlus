@@ -9,14 +9,19 @@ import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
 import 'package:PiliPlus/pages/home/view.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
+import 'package:PiliPlus/pages/tv/home.dart';
+import 'package:PiliPlus/pages/tv/mode.dart';
+import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart';
 import 'package:PiliPlus/utils/android/bindings.g.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/desktop/tray_controller.dart';
 import 'package:PiliPlus/utils/desktop/window_controller.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
+import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/mobile_observer.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +47,7 @@ class _MainAppState extends PopScopeState<MainApp>
   @override
   void initState() {
     super.initState();
+    if (Platform.isAndroid) TvSettings.enabled.addListener(_changeMode);
     addObserverMobile(this);
     if (Platform.isMacOS) {
       HardwareKeyboard.instance.addHandler(_handleKeyEvent);
@@ -79,6 +85,7 @@ class _MainAppState extends PopScopeState<MainApp>
   @override
   void didPopNext() {
     addObserverMobile(this);
+    if (TvSettings.enabled.value) return super.didPopNext();
     _mainController
       ..checkUnreadDynamic()
       ..checkDefaultSearch(true)
@@ -94,7 +101,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.resumed && !TvSettings.enabled.value) {
       _mainController
         ..checkUnreadDynamic()
         ..checkDefaultSearch(true)
@@ -104,6 +111,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void dispose() {
+    if (Platform.isAndroid) TvSettings.enabled.removeListener(_changeMode);
     if (Platform.isMacOS) {
       HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     }
@@ -133,6 +141,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void onPopInvokedWithResult(bool didPop, Object? result) {
+    if (didPop || TvSettings.enabled.value) return;
     if (_mainController.directExitOnBack) {
       _onBack();
     } else {
@@ -314,8 +323,28 @@ class _MainAppState extends PopScopeState<MainApp>
     );
   }
 
+  void _changeMode() {
+    if (GlobalData().horizontalScreen) {
+      fullMode();
+    } else {
+      portraitUpMode();
+    }
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!Platform.isAndroid) return _regularLayout();
+    if (TvSettings.enabled.value) return const TvHome(onExit: _onBack);
+    return TvShortcut(
+      prompt: TvSettings.promptOnDirection,
+      enable: () => TvSettings.setMode(.on),
+      settings: () => showTvMode(context),
+      child: _regularLayout(),
+    );
+  }
+
+  Widget _regularLayout() {
     Widget child;
     if (_mainController.mainTabBarView) {
       child = TabBarView(

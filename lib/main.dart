@@ -33,6 +33,7 @@ import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:catcher_2/catcher_2.dart';
 import 'package:collection/collection.dart';
@@ -122,7 +123,10 @@ void main() async {
   HttpOverrides.global = _CustomHttpOverrides();
 
   if (PlatformUtils.isMobile) {
-    if (Platform.isAndroid) MaxScreenSize.init();
+    if (Platform.isAndroid) {
+      await TvSettings.init();
+      MaxScreenSize.init();
+    }
     await Future.wait([
       if (GlobalData().horizontalScreen) ?fullMode() else ?portraitUpMode(),
       setupServiceLocator(),
@@ -234,7 +238,9 @@ void main() async {
 }
 
 KeyEventResult _onKeyEvent(KeyEvent event) {
-  if (event is KeyDownEvent && event.logicalKey == .escape) {
+  if (event is KeyDownEvent &&
+      event.logicalKey == .escape &&
+      !TvSettings.enabled.value) {
     _onBack();
     return .handled;
   }

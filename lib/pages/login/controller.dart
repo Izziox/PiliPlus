@@ -958,7 +958,10 @@ class LoginPageController extends GetxController
         captchaData.token?.isNotEmpty == true;
   }
 
-  Future<void> setAccount(Map tokenInfo, List cookieInfo) async {
+  static Future<LoginAccount> saveAccount(
+    Map tokenInfo,
+    List cookieInfo,
+  ) async {
     final account = LoginAccount(
       cookieJar: BiliCookieJar.fromList(cookieInfo),
       accessKey: tokenInfo['access_token'],
@@ -970,6 +973,11 @@ class LoginPageController extends GetxController
         Accounts.accountMode[i] = account;
       }
     }
+    return account;
+  }
+
+  Future<void> setAccount(Map tokenInfo, List cookieInfo) async {
+    await saveAccount(tokenInfo, cookieInfo);
     if (Accounts.main.isLogin) {
       SmartDialog.showToast('登录成功');
     } else {

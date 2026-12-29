@@ -24,6 +24,7 @@ import 'package:PiliPlus/models_new/video/video_tag/data.dart';
 import 'package:PiliPlus/pages/common/common_intro_controller.dart';
 import 'package:PiliPlus/pages/danmaku/view.dart';
 import 'package:PiliPlus/pages/episode_panel/view.dart';
+import 'package:PiliPlus/pages/tv/playback.dart';
 import 'package:PiliPlus/pages/video/ai_conclusion/view.dart';
 import 'package:PiliPlus/pages/video/controller.dart';
 import 'package:PiliPlus/pages/video/introduction/local/controller.dart';
@@ -89,7 +90,12 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 const _kIconShaows = [Shadow(blurRadius: 1.5, color: Colors.black)];
 
 class VideoDetailPageV extends StatefulWidget {
-  const VideoDetailPageV({super.key});
+  const VideoDetailPageV({
+    super.key,
+    this.createController = VideoDetailController.new,
+  });
+
+  final VideoDetailController Function() createController;
 
   @override
   State<VideoDetailPageV> createState() => _VideoDetailPageVState();
@@ -158,13 +164,14 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   void initState() {
     super.initState();
 
-    videoDetailController = Get.put(VideoDetailController(), tag: heroTag);
+    videoDetailController = Get.put(widget.createController(), tag: heroTag);
 
     introController = _initIntroCtr();
 
     _setPlayCallBack();
 
-    if (videoDetailController.removeSafeArea) {
+    if (videoDetailController.removeSafeArea ||
+        videoDetailController.plPlayerController.isTv) {
       hideSystemBar();
     }
 
@@ -214,6 +221,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     PlPlayerController.setPlayCallBack(
       playCallBack,
       playOwner: (tag: heroTag, type: introController.runtimeType),
+      tvDataStatus: videoDetailController.plPlayerController.isTv
+          ? videoDetailController.tvDataStatus
+          : null,
     );
   }
 
@@ -380,6 +390,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   void didPushNext() {
     super.didPushNext();
     isShowing = false;
+    videoDetailController.suspendTvPlayback();
 
     removeObserverMobile(this);
 
@@ -447,7 +458,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     plPlayerController
       ?..addStatusLister(playerListener)
       ..addPositionListener(positionListener);
-    if (videoDetailController.autoPlay) {
+    if (videoDetailController.plPlayerController.isTv) {
+      videoDetailController.restoreTvPlayback();
+    } else if (videoDetailController.autoPlay) {
       videoDetailController.playerInit(
         autoplay: videoDetailController.playerStatus?.isPlaying ?? false,
       );
@@ -818,43 +831,45 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         (videoDetailController.horizontalScreen || isPortrait),
     onPopInvokedWithResult:
         videoDetailController.plPlayerController.onPopInvokedWithResult,
-    child: Obx(
-      () =>
-          !videoDetailController.videoState.value ||
-              !videoDetailController.autoPlay ||
-              plPlayerController?.videoController == null
-          ? const SizedBox.shrink()
-          : PLVideoPlayer(
-              plPlayerController: plPlayerController!,
-              videoDetailController: videoDetailController,
-              introController: introController,
-              toolbarAnimCtr: videoDetailController.toolbarAnimCtr,
-              headerControl: HeaderControl(
-                controller: videoDetailController.plPlayerController,
-                videoDetailCtr: videoDetailController,
-                heroTag: heroTag,
-              ),
-              danmuWidget: isPipMode && pipNoDanmaku
-                  ? null
-                  : Obx(
-                      () => AnimatedOpacity(
-                        opacity: plPlayerController!.enableShowDanmaku.value
-                            ? plPlayerController!.danmakuOpacity.value
-                            : 0,
-                        duration: const Duration(milliseconds: 100),
-                        child: PlDanmaku(
-                          isPipMode: isPipMode,
-                          cid: videoDetailController.cid.value,
-                          playerController: plPlayerController!,
-                          isFullScreen: plPlayerController!.isFullScreen.value,
-                          isFileSource: videoDetailController.isFileSource,
-                        ),
+    child: _playerContent(isPipMode),
+  );
+
+  Widget _playerContent(bool isPipMode) => Obx(
+    () =>
+        !videoDetailController.videoState.value ||
+            !videoDetailController.autoPlay ||
+            plPlayerController?.videoController == null
+        ? const SizedBox.shrink()
+        : PLVideoPlayer(
+            plPlayerController: plPlayerController!,
+            videoDetailController: videoDetailController,
+            introController: introController,
+            toolbarAnimCtr: videoDetailController.toolbarAnimCtr,
+            headerControl: HeaderControl(
+              controller: videoDetailController.plPlayerController,
+              videoDetailCtr: videoDetailController,
+              heroTag: heroTag,
+            ),
+            danmuWidget: isPipMode && pipNoDanmaku
+                ? null
+                : Obx(
+                    () => AnimatedOpacity(
+                      opacity: plPlayerController!.enableShowDanmaku.value
+                          ? plPlayerController!.danmakuOpacity.value
+                          : 0,
+                      duration: const Duration(milliseconds: 100),
+                      child: PlDanmaku(
+                        isPipMode: isPipMode,
+                        cid: videoDetailController.cid.value,
+                        playerController: plPlayerController!,
+                        isFullScreen: plPlayerController!.isFullScreen.value,
+                        isFileSource: videoDetailController.isFileSource,
                       ),
                     ),
-              showEpisodes: showEpisodes,
-              showViewPoints: showViewPoints,
-            ),
-    ),
+                  ),
+            showEpisodes: showEpisodes,
+            showViewPoints: showViewPoints,
+          ),
   );
 
   late ThemeData theme;
@@ -990,6 +1005,15 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   @override
   Widget build(BuildContext context) {
+    if (videoDetailController.plPlayerController.isTv) {
+      return Theme(
+        data: theme,
+        child: TvPlayback.video(
+          video: videoDetailController,
+          child: _playerContent(false),
+        ),
+      );
+    }
     Widget child = enableVerticalExpand ? Obx(_builder) : _builder();
     if (videoDetailController.plPlayerController.keyboardControl) {
       child = PlayerFocus(

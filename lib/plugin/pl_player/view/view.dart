@@ -1339,28 +1339,47 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     );
     final isLive = plPlayerController.isLive;
 
-    final child = Stack(
-      fit: StackFit.passthrough,
-      children: <Widget>[
-        _videoWidget,
+    final surface = <Widget>[
+      _videoWidget,
 
-        ?widget.danmuWidget,
+      ?widget.danmuWidget,
 
-        if (!isLive)
-          Positioned.fill(
-            child: IgnorePointer(
-              ignoring: !plPlayerController.enableDragSubtitle,
-              child: Obx(
-                () => SubtitleView(
-                  controller: videoController,
-                  configuration: plPlayerController.subtitleConfig.value,
-                  enableDragSubtitle: plPlayerController.enableDragSubtitle,
-                  onUpdatePadding: plPlayerController.onUpdatePadding,
-                ),
+      if (!isLive)
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: !plPlayerController.enableDragSubtitle,
+            child: Obx(
+              () => SubtitleView(
+                controller: videoController,
+                configuration: plPlayerController.subtitleConfig.value,
+                enableDragSubtitle: plPlayerController.enableDragSubtitle,
+                onUpdatePadding: plPlayerController.onUpdatePadding,
               ),
             ),
           ),
+        ),
+    ];
 
+    if (plPlayerController.isTv) {
+      return Stack(
+        fit: .expand,
+        children: [
+          ...surface,
+          Obx(
+            () => plPlayerController.isBuffering.value
+                ? const Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      );
+    }
+
+    final child = Stack(
+      fit: StackFit.passthrough,
+      children: <Widget>[
+        ...surface,
         if (plPlayerController.enableTapDm)
           Obx(
             () {

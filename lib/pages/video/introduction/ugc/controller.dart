@@ -101,18 +101,44 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     videoDetail.value.title = Get.arguments['title'] ?? '';
   }
 
+  int _introRequest = 0;
+  ({String bvid, LoadingState<VideoDetailData> result})? _pendingIntro;
+
   // 获取视频简介&分p
   @override
   Future<void> queryVideoIntro() async {
+    final request = ++_introRequest;
+    final requestedBvid = bvid;
+    _pendingIntro = null;
     queryVideoTags();
-    final res = await VideoHttp.videoIntro(bvid: bvid);
+    final res = await VideoHttp.videoIntro(bvid: requestedBvid);
+    if (isClosed ||
+        videoDetailCtr.isClosed ||
+        request != _introRequest ||
+        requestedBvid != bvid) {
+      return;
+    }
+    if (videoDetailCtr.plPlayerController.isTv &&
+        !videoDetailCtr.ownsTvPlayback) {
+      _pendingIntro = (bvid: requestedBvid, result: res);
+      return;
+    }
+    _applyVideoIntro(res);
+  }
+
+  void applyPendingIntro() {
+    final pending = _pendingIntro;
+    if (pending == null || isClosed || !videoDetailCtr.ownsTvPlayback) return;
+    _pendingIntro = null;
+    if (pending.bvid == bvid) _applyVideoIntro(pending.result);
+  }
+
+  void _applyVideoIntro(LoadingState<VideoDetailData> res) {
     if (res case Success(:final response)) {
       if (response.redirectUrl != null &&
           videoDetailCtr.epId == null &&
           videoDetailCtr.seasonId == null) {
-        if (!isClosed) {
-          PageUtils.viewPgcFromUri(response.redirectUrl!, off: true);
-        }
+        PageUtils.viewPgcFromUri(response.redirectUrl!, off: true);
         return;
       }
       videoPlayerServiceHandler?.onVideoDetailChange(

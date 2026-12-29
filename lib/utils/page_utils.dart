@@ -493,14 +493,14 @@ abstract final class PageUtils {
     );
   }
 
-  static void toLiveRoom(
+  static Future<void>? toLiveRoom(
     int? roomId, {
     bool off = false,
   }) {
     if (roomId == null) {
-      return;
+      return null;
     }
-    Get.offOrToNamed(
+    return Get.offOrToNamed<void>(
       '/liveRoom',
       arguments: roomId,
       off: off,

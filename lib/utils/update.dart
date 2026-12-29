@@ -5,14 +5,17 @@ import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/http/api.dart';
 import 'package:PiliPlus/http/browser_ua.dart';
 import 'package:PiliPlus/http/init.dart';
+import 'package:PiliPlus/pages/tv/remote.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Update {
@@ -42,6 +45,20 @@ abstract final class Update {
           SmartDialog.showToast('已是最新版本');
         }
       } else {
+        if (isAuto &&
+            (TvSettings.enabled.value || TvSettings.promptOnDirection)) {
+          final choice = await showTvChoices(
+            Get.context!,
+            '发现新版本 ${data['tag_name']}',
+            const ['稍后再说', '不再提醒', '查看更新'],
+          );
+          if (choice == 1) {
+            GStorage.setting.put(SettingBoxKey.autoUpdate, false);
+          } else if (choice == 2) {
+            PageUtils.launchURL('${Constants.sourceCodeUrl}/releases/latest');
+          }
+          return;
+        }
         SmartDialog.show(
           animationType: SmartAnimationType.centerFade_otherSlide,
           builder: (context) {
