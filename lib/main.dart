@@ -9,6 +9,7 @@ import 'package:PiliPlus/common/widgets/scale_app.dart';
 import 'package:PiliPlus/common/widgets/scroll_behavior.dart';
 import 'package:PiliPlus/http/init.dart';
 import 'package:PiliPlus/models/common/theme/theme_color_type.dart';
+import 'package:PiliPlus/pages/tv/remote.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart';
 import 'package:PiliPlus/router/app_pages.dart';
 import 'package:PiliPlus/services/account_service.dart';
@@ -33,6 +34,7 @@ import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:catcher_2/catcher_2.dart';
 import 'package:collection/collection.dart';
@@ -122,7 +124,10 @@ void main() async {
   HttpOverrides.global = _CustomHttpOverrides();
 
   if (PlatformUtils.isMobile) {
-    if (Platform.isAndroid) MaxScreenSize.init();
+    if (Platform.isAndroid) {
+      await TvSettings.init();
+      MaxScreenSize.init();
+    }
     await Future.wait([
       if (GlobalData().horizontalScreen) ?fullMode() else ?portraitUpMode(),
       setupServiceLocator(),
@@ -234,7 +239,9 @@ void main() async {
 }
 
 KeyEventResult _onKeyEvent(KeyEvent event) {
-  if (event is KeyDownEvent && event.logicalKey == .escape) {
+  if (event is KeyDownEvent &&
+      event.logicalKey == .escape &&
+      !TvSettings.enabled.value) {
     _onBack();
     return .handled;
   }
@@ -322,6 +329,7 @@ class MyApp extends StatelessWidget {
       ),
       navigatorObservers: [
         routeObserver,
+        if (Platform.isAndroid) tvRoutes,
         FlutterSmartDialog.observer,
       ],
       scrollBehavior: PlatformUtils.isDesktop
@@ -361,6 +369,9 @@ class MyApp extends StatelessWidget {
         onBack: _onBack,
         child: child,
       );
+    }
+    if (Platform.isAndroid) {
+      child = TvRemote(child: child);
     }
     tmpPadding = null;
     return child;

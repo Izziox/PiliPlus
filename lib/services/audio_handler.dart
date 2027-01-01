@@ -20,6 +20,7 @@ import 'package:PiliPlus/utils/device_utils.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/path_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_mpris/audio_service_mpris.dart';
 import 'package:collection/collection.dart';
@@ -153,8 +154,16 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     return func == null ? Future.syncValue(null) : Future.sync(func);
   }
 
+  bool get _tvLive =>
+      TvSettings.enabled.value &&
+      (PlPlayerController.instance?.isLive ??
+          _lastConfig?.$3 ??
+          mediaItem.value?.isLive ??
+          false);
+
   @override
   Future<void> seek(Duration position) {
+    if (_tvLive) return Future.syncValue(null);
     return onSeek?.call(position) ??
         PlPlayerController.seekToIfExists(position) ??
         Future.syncValue(null);
@@ -184,7 +193,24 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     //   debugPrint(newMediaItem.title);
     //   debugPrint(StackTrace.current.toString());
     // }
-    if (!mediaItem.isClosed) mediaItem.add(newMediaItem);
+    if (mediaItem.isClosed) return;
+    if (mediaItem.value?.id != newMediaItem.id) {
+      _lastConfig = null;
+      _lastPos = null;
+    }
+    mediaItem.add(newMediaItem);
+    final state = playbackState.value;
+    if (newMediaItem.isLive == true &&
+        _tvLive &&
+        state.systemActions.contains(MediaAction.seek)) {
+      _updateState(
+        state.processingState,
+        state.playing,
+        true,
+        position: .zero,
+        speed: 1,
+      );
+    }
   }
 
   Duration? _lastPos;
@@ -261,7 +287,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
           if (hasEpisodes) _skipToNext,
         ],
         playing: playing,
-        systemActions: const {.seek},
+        systemActions: _tvLive ? const {} : const {.seek},
       ),
     );
     if (Platform.isAndroid &&
@@ -324,6 +350,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
           artUri: getUri(data.cover),
         );
       case RoomInfoH5Data():
+        _item.removeWhere((item) => item.id == id);
         mediaItem = MediaItem(
           id: id,
           title: data.roomInfo?.title ?? '',
@@ -374,7 +401,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     if (_item.isNotEmpty) {
       _item.removeWhere((item) => item.id.endsWith(herotag));
     }
-    if (_item.isNotEmpty) {
+    if (_item.isNotEmpty && !identical(_item.last, mediaItem.value)) {
       setMediaItem(_item.last);
       playbackState.add(
         playbackState.value.copyWith(processingState: .ready, playing: false),

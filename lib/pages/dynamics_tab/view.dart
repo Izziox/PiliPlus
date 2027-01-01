@@ -7,6 +7,7 @@ import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
 import 'package:PiliPlus/models/dynamics/result.dart';
 import 'package:PiliPlus/pages/dynamics/controller.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/dynamic_panel.dart';
+import 'package:PiliPlus/pages/dynamics/widgets/tv_grid.dart';
 import 'package:PiliPlus/pages/dynamics_tab/controller.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
@@ -60,6 +61,9 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
             padding: const EdgeInsets.only(bottom: 100),
             sliver: buildPage(
               Obx(() => _buildBody(controller.loadingState.value)),
+              tvChild: Obx(
+                () => _buildBody(controller.loadingState.value, tv: true),
+              ),
             ),
           ),
         ],
@@ -67,7 +71,31 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
     );
   }
 
-  Widget _buildBody(LoadingState<List<DynamicItemModel>?> loadingState) {
+  Widget _buildBody(
+    LoadingState<List<DynamicItemModel>?> loadingState, {
+    bool tv = false,
+  }) {
+    if (tv) {
+      return switch (loadingState) {
+        Loading() => const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.all(40),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ),
+        Success(:final response) when response != null && response.isNotEmpty =>
+          TvDynamicGrid(
+            items: response,
+            onLoadMore: controller.onLoadMore,
+            itemBuilder: (_, index) => _itemBuilder(response, index, tv: true),
+          ),
+        Error(:final errMsg) => HttpError(
+          errMsg: errMsg,
+          onReload: controller.onReload,
+        ),
+        _ => HttpError(onReload: controller.onReload),
+      };
+    }
     return switch (loadingState) {
       Loading() => dynSkeleton,
       Success(:final response) =>
@@ -94,12 +122,17 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
     };
   }
 
-  Widget _itemBuilder(List<DynamicItemModel> list, int index) {
+  Widget _itemBuilder(
+    List<DynamicItemModel> list,
+    int index, {
+    bool tv = false,
+  }) {
     if (index == list.length - 1) {
       controller.onLoadMore();
     }
     final item = list[index];
     return DynamicPanel(
+      tvCard: tv,
       item: item,
       onRemove: (idStr) => controller.onRemove(index, idStr),
       onBlock: () => controller.onBlock(index),

@@ -51,6 +51,7 @@ import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
@@ -83,7 +84,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   PlayerStatus playerStatus = .paused;
 
-  final Rx<DataStatus> dataStatus = Rx(.none);
+  final Rx<DataStatus> _defaultDataStatus = Rx(.none);
+  Rx<DataStatus>? _tvDataStatus;
+  Rx<DataStatus> get dataStatus => _tvDataStatus ?? _defaultDataStatus;
 
   Duration? seekToPos;
   bool hasToasted = false;
@@ -129,6 +132,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   final RxBool controlsLock = false.obs;
 
+  final bool isTv = TvSettings.enabled.value;
   final RxBool isFullScreen = false.obs;
   bool isLive = false;
 
@@ -203,7 +207,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   RxBool get enableShowDanmakuAdaptive =>
       isLive ? enableShowLiveDanmaku : enableShowDanmaku;
 
-  late final bool autoPiP = Pref.autoPiP;
+  late final bool autoPiP = !isTv && Pref.autoPiP;
   bool get isPipMode =>
       (Platform.isAndroid && AndroidHelper.isPipMode) ||
       (PlatformUtils.isDesktop && isDesktopPip);
@@ -558,9 +562,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   static void setPlayCallBack(
     PlayCallback? playCallBack, {
     PlayOwner? playOwner,
+    Rx<DataStatus>? tvDataStatus,
   }) {
     _playCallBack = playCallBack;
     _playOwner = playOwner;
+    if (_instance case final player? when player.isTv) {
+      player._tvDataStatus = tvDataStatus;
+    }
   }
 
   static PlayOwner? _playOwner;
@@ -657,7 +665,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   // 添加一个私有构造函数
   PlPlayerController._() {
-    if (PlatformUtils.isMobile && !DeviceUtils.isChromeOS) {
+    if (!isTv && PlatformUtils.isMobile && !DeviceUtils.isChromeOS) {
       _orientationListener = NativeDeviceOrientationPlatform.instance
           .onOrientationChanged(
             checkIsAutoRotate: checkIsAutoRotate,
@@ -706,6 +714,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   // 初始化资源
   Future<void> setDataSource(
     DataSource dataSource, {
+    bool Function()? isCurrent,
     bool isLive = false,
     bool autoplay = true,
     // 初始化播放位置
@@ -730,6 +739,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     bool autoFullScreenFlag = false,
     int? rotate,
   }) async {
+    if (isCurrent?.call() == false) return;
     try {
       _processing = true;
       this.isLive = isLive;
@@ -758,11 +768,18 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         await pause(notify: false);
       }
 
-      if (_playerCount == 0) {
+      if (_playerCount == 0 || isCurrent?.call() == false) {
         return;
       }
       // 配置Player 音轨、字幕等等
-      await _createVideoController(dataSource, seekTo, volume, rotate);
+      await _createVideoController(
+        dataSource,
+        seekTo,
+        volume,
+        rotate,
+        isCurrent,
+      );
+      if (isCurrent?.call() == false) return;
 
       if (_playerCount == 0) {
         _removeListeners();
@@ -781,16 +798,19 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         triggerFullScreen(status: true);
       }
 
-      await _initializePlayer();
-      onInit?.call();
+      await _initializePlayer(isCurrent);
+      if (isCurrent?.call() != false) onInit?.call();
     } catch (err, stackTrace) {
+      if (isCurrent?.call() == false) return;
       dataStatus.value = DataStatus.error;
       if (kDebugMode) {
         debugPrint(stackTrace.toString());
         debugPrint('plPlayer err:  $err');
       }
     } finally {
-      _processing = false;
+      if (isCurrent == null || identical(this.dataSource, dataSource)) {
+        _processing = false;
+      }
     }
   }
 
@@ -846,7 +866,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
   }
 
-  Future<Player> _initPlayer() async {
+  Future<Player?> _initPlayer(bool Function()? isCurrent) async {
     assert(_videoPlayerController == null);
     final opt = {
       'video-sync': Pref.videoSync,
@@ -870,9 +890,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       PlatformUtils.isMobile ? Pref.playerVolume / 100 : volume.value,
     );
 
+    if (isCurrent?.call() == false) {
+      player.dispose();
+      return null;
+    }
     assert(_videoController == null);
 
-    _videoController = await VideoController.create(
+    final videoController = await VideoController.create(
       player,
       configuration: VideoControllerConfiguration(
         enableHardwareAcceleration: hwdec != null,
@@ -880,6 +904,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         hwdec: hwdec,
       ),
     );
+
+    if (isCurrent?.call() == false) {
+      player.dispose();
+      return null;
+    }
+    _videoController = videoController;
 
     if (Platform.isAndroid) {
       // Avoid sizing the surface using mpv's idle window between media loads.
@@ -902,6 +932,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     Duration? seekTo,
     Volume? volume,
     int? rotate,
+    bool Function()? isCurrent,
   ) async {
     isBuffering.value = false;
     _heartDuration = 0;
@@ -910,7 +941,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     var player = _videoPlayerController;
 
     if (player == null) {
-      player = await _initPlayer();
+      player = await _initPlayer(isCurrent);
+      if (player == null) return;
       if (_playerCount == 0) {
         _removeListeners();
         player.dispose();
@@ -953,6 +985,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
 
     assert(!isLive || seekTo == null);
+    if (isCurrent?.call() == false) return;
     await player.open(
       Media(
         video,
@@ -976,7 +1009,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   // 开始播放
-  Future<void> _initializePlayer() async {
+  Future<void> _initializePlayer(bool Function()? isCurrent) async {
     if (_instance == null) return;
     // 设置倍速
     if (_videoPlayerController != null) {
@@ -985,6 +1018,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         await setPlaybackSpeed(speed);
       }
     }
+    if (isCurrent?.call() == false) return;
     _initVideoFit();
 
     // 自动播放
@@ -1085,7 +1119,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         final posInSeconds = position.inSeconds;
 
         if (posInSeconds != this.position.value) {
-          if (posInSeconds == 0 && playerStatus.isPlaying) {
+          if (posInSeconds == 0 && playerStatus.isPlaying ||
+              isTv && !isLive && playerStatus.isPaused) {
             _updatePlaybackState(position: position);
           }
 
@@ -1477,7 +1512,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   double screenRatio = 0.0;
   bool isManualFS = true;
   late final FullScreenMode mode = Pref.fullScreenMode;
-  late final horizontalScreen = GlobalData().horizontalScreen;
+  late final horizontalScreen = isTv || GlobalData().horizontalScreen;
   late final removeSafeArea = Pref.removeSafeArea;
 
   Future<void>? changeOrientation({
@@ -1867,12 +1902,20 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       return;
     }
 
+    if (isTv && isSeeking.value) {
+      onSeekEnd();
+      return;
+    }
     if (controlsLock.value) {
       onLockControl(false);
       return;
     }
     if (isDesktopPip) {
       exitDesktopPip();
+      return;
+    }
+    if (isTv && showControls.value) {
+      controls = false;
       return;
     }
     if (isFullScreen.value) {

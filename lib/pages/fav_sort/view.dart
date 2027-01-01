@@ -2,6 +2,8 @@ import 'package:PiliPlus/common/widgets/reorder_mixin.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/http/fav.dart';
 import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/pages/tv/sort_item.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
 import 'package:PiliPlus/models_new/fav/fav_detail/media.dart';
 import 'package:PiliPlus/pages/fav_detail/controller.dart';
 import 'package:PiliPlus/pages/fav_detail/widget/fav_video_card.dart';
@@ -61,6 +63,8 @@ class _FavSortPageState extends State<FavSortPage> with ReorderMixin {
       appBar: AppBar(
         title: Text('排序: ${_favDetailController.folderInfo.value.title}'),
         actions: [
+          if (TvSettings.enabled.value)
+            TextButton(onPressed: Get.back, child: const Text('取消')),
           TextButton(
             onPressed: () {
               if (sort.isEmpty) {
@@ -82,12 +86,19 @@ class _FavSortPageState extends State<FavSortPage> with ReorderMixin {
                 }
               });
             },
-            child: const Text('完成'),
+            child: Text(TvSettings.enabled.value ? '保存排序' : '完成'),
           ),
           const SizedBox(width: 16),
         ],
       ),
-      body: _buildBody,
+      body: TvSettings.enabled.value
+          ? Column(
+              children: [
+                const TvSortHint(),
+                Expanded(child: _buildBody),
+              ],
+            )
+          : _buildBody,
     );
   }
 
@@ -114,11 +125,21 @@ class _FavSortPageState extends State<FavSortPage> with ReorderMixin {
       itemCount: sortList.length,
       itemBuilder: (context, index) {
         final item = sortList[index];
-        return SizedBox(
+        final child = SizedBox(
           key: ValueKey(item.id),
           height: 110,
           child: FavVideoCardH(item: item),
         );
+        return TvSettings.enabled.value
+            ? TvSortItem(
+                key: ValueKey(item.id),
+                title: item.title ?? '',
+                index: index,
+                count: sortList.length,
+                onMove: onReorderItem,
+                child: child,
+              )
+            : child;
       },
     );
     if (!_favDetailController.isEnd) {

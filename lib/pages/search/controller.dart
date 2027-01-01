@@ -12,6 +12,7 @@ import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stream_transform/stream_transform.dart';
@@ -221,8 +222,21 @@ class SSearchController extends GetxController
   }
 
   void onLongSelect(String word) {
-    historyList.remove(word);
-    GStorage.historyWord.put('cacheList', historyList);
+    void remove() {
+      historyList.remove(word);
+      GStorage.historyWord.put('cacheList', historyList);
+    }
+
+    if (TvSettings.enabled.value) {
+      showConfirmDialog(
+        context: Get.context!,
+        title: const Text('删除这条搜索历史？'),
+        content: Text(word),
+        onConfirm: remove,
+      );
+    } else {
+      remove();
+    }
   }
 
   void onClearHistory() {

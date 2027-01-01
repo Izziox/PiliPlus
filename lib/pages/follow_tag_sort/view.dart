@@ -2,6 +2,8 @@ import 'package:PiliPlus/common/widgets/reorder_mixin.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/http/follow.dart';
 import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/pages/tv/sort_item.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
 import 'package:PiliPlus/models/member/tags.dart';
 import 'package:PiliPlus/pages/follow/controller.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
@@ -48,34 +50,43 @@ class _FollowTagSortPageState extends State<FollowTagSortPage>
     return SimpleScaffold(
       appBar: AppBar(
         title: const Text('关注分组排序'),
-        actions: _customTags.isNotEmpty
-            ? [
-                TextButton(
-                  onPressed: () async {
-                    final res = await FollowHttp.sortFollowTag(
-                      tagids: _customTags.map((e) => e.tagid).join(','),
-                    );
-                    if (res.isSuccess) {
-                      SmartDialog.showToast('排序完成');
-                      final tabs = _defTags + _customTags;
-                      widget.controller
-                        ..tabs.value = tabs
-                        ..onInitTab()
-                        ..followState.value = Success(tabs.hashCode);
-                      if (mounted) {
-                        Get.back();
-                      }
-                    } else {
-                      res.toast();
-                    }
-                  },
-                  child: const Text('完成'),
-                ),
-                const SizedBox(width: 16),
-              ]
-            : null,
+        actions: [
+          if (TvSettings.enabled.value)
+            TextButton(onPressed: Get.back, child: const Text('取消')),
+          if (_customTags.isNotEmpty) ...[
+            TextButton(
+              onPressed: () async {
+                final res = await FollowHttp.sortFollowTag(
+                  tagids: _customTags.map((e) => e.tagid).join(','),
+                );
+                if (res.isSuccess) {
+                  SmartDialog.showToast('排序完成');
+                  final tabs = _defTags + _customTags;
+                  widget.controller
+                    ..tabs.value = tabs
+                    ..onInitTab()
+                    ..followState.value = Success(tabs.hashCode);
+                  if (mounted) {
+                    Get.back();
+                  }
+                } else {
+                  res.toast();
+                }
+              },
+              child: Text(TvSettings.enabled.value ? '保存排序' : '完成'),
+            ),
+            const SizedBox(width: 16),
+          ],
+        ],
       ),
-      body: _buildBody,
+      body: TvSettings.enabled.value
+          ? Column(
+              children: [
+                const TvSortHint(),
+                Expanded(child: _buildBody),
+              ],
+            )
+          : _buildBody,
     );
   }
 
@@ -95,7 +106,18 @@ class _FollowTagSortPageState extends State<FollowTagSortPage>
       ),
       itemCount: _customTags.length,
       itemBuilder: (context, index) {
-        return _buildItem(_customTags[index]);
+        final item = _customTags[index];
+        final child = _buildItem(item);
+        return TvSettings.enabled.value
+            ? TvSortItem(
+                key: ValueKey(item.tagid),
+                title: item.name ?? '',
+                index: index,
+                count: _customTags.length,
+                onMove: onReorderItem,
+                child: child,
+              )
+            : child;
       },
     );
   }

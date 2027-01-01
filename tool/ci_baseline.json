@@ -1,0 +1,382 @@
+{
+  "tests": [
+    {
+      "file": "test/utils/accounts/deleted_account_test.dart",
+      "name": "late account changes cannot recreate a deleted account"
+    },
+    {
+      "file": "test/utils/accounts/deleted_account_test.dart",
+      "name": "delete tombstone is active before asynchronous deletion completes"
+    },
+    {
+      "file": "test/utils/dlna_utils_test.dart",
+      "name": "legacy Lebo control URL resolves before sending a cast request"
+    },
+    {
+      "file": "test/utils/dlna_utils_test.dart",
+      "name": "all legacy services use the port advertised by the receiver"
+    }
+  ],
+  "analysis": [
+    {
+      "file": "lib/common/widgets/flutter/chat_list_view.dart",
+      "line": 132,
+      "column": 9,
+      "code": "CASCADE_INVOCATIONS"
+    },
+    {
+      "file": "lib/common/widgets/flutter/chat_list_view.dart",
+      "line": 155,
+      "column": 9,
+      "code": "CASCADE_INVOCATIONS"
+    },
+    {
+      "file": "lib/common/widgets/flutter/chat_list_view.dart",
+      "line": 161,
+      "column": 7,
+      "code": "CASCADE_INVOCATIONS"
+    },
+    {
+      "file": "lib/common/widgets/flutter/chat_list_view.dart",
+      "line": 182,
+      "column": 9,
+      "code": "CASCADE_INVOCATIONS"
+    },
+    {
+      "file": "lib/common/widgets/flutter/chat_list_view.dart",
+      "line": 234,
+      "column": 7,
+      "code": "CASCADE_INVOCATIONS"
+    },
+    {
+      "file": "lib/common/widgets/flutter/list_tile.dart",
+      "line": 774,
+      "column": 25,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/list_tile.dart",
+      "line": 774,
+      "column": 62,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/list_tile.dart",
+      "line": 1614,
+      "column": 5,
+      "code": "CASCADE_INVOCATIONS"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text/text.dart",
+      "line": 86,
+      "column": 62,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/cupertino/text_field.dart",
+      "line": 165,
+      "column": 5,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/cupertino/text_field.dart",
+      "line": 176,
+      "column": 5,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/cupertino/text_field.dart",
+      "line": 949,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/cupertino/text_field.dart",
+      "line": 958,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable.dart",
+      "line": 1406,
+      "column": 9,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 564,
+      "column": 14,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 570,
+      "column": 30,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 572,
+      "column": 36,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 572,
+      "column": 36,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 575,
+      "column": 36,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 575,
+      "column": 36,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 577,
+      "column": 36,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 577,
+      "column": 36,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 665,
+      "column": 9,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 1045,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 1060,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 1604,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 1619,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 1663,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 1678,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 1680,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 1695,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 2402,
+      "column": 26,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 3224,
+      "column": 46,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 3439,
+      "column": 37,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 4869,
+      "column": 26,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 5530,
+      "column": 50,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 5532,
+      "column": 23,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 5544,
+      "column": 50,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 5546,
+      "column": 23,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 5558,
+      "column": 50,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 5561,
+      "column": 29,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/editable_text.dart",
+      "line": 6863,
+      "column": 20,
+      "code": "CONSTANT_IDENTIFIER_NAMES"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 128,
+      "column": 5,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 140,
+      "column": 5,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 148,
+      "column": 5,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 159,
+      "column": 5,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 187,
+      "column": 5,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 198,
+      "column": 5,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 208,
+      "column": 5,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 220,
+      "column": 5,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 410,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 420,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 802,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 817,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 856,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_field.dart",
+      "line": 877,
+      "column": 7,
+      "code": "UNINTENDED_HTML_IN_DOC_COMMENT"
+    },
+    {
+      "file": "lib/common/widgets/flutter/text_field/text_selection.dart",
+      "line": 1733,
+      "column": 37,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/common/widgets/flutter/vertical_slider.dart",
+      "line": 2059,
+      "column": 9,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/pages/dynamics/widgets/vote_decoration.dart",
+      "line": 120,
+      "column": 20,
+      "code": "DEPRECATED_MEMBER_USE"
+    },
+    {
+      "file": "lib/pages/login/controller.dart",
+      "line": 506,
+      "column": 33,
+      "code": "UNNECESSARY_NULLABLE_FOR_FINAL_VARIABLE_DECLARATIONS"
+    }
+  ]
+}

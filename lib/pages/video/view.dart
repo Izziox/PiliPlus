@@ -24,6 +24,7 @@ import 'package:PiliPlus/models_new/video/video_tag/data.dart';
 import 'package:PiliPlus/pages/common/common_intro_controller.dart';
 import 'package:PiliPlus/pages/danmaku/view.dart';
 import 'package:PiliPlus/pages/episode_panel/view.dart';
+import 'package:PiliPlus/pages/tv/playback.dart';
 import 'package:PiliPlus/pages/video/ai_conclusion/view.dart';
 import 'package:PiliPlus/pages/video/controller.dart';
 import 'package:PiliPlus/pages/video/introduction/local/controller.dart';
@@ -89,7 +90,12 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 const _kIconShaows = [Shadow(blurRadius: 1.5, color: Colors.black)];
 
 class VideoDetailPageV extends StatefulWidget {
-  const VideoDetailPageV({super.key});
+  const VideoDetailPageV({
+    super.key,
+    this.createController = VideoDetailController.new,
+  });
+
+  final VideoDetailController Function() createController;
 
   @override
   State<VideoDetailPageV> createState() => _VideoDetailPageVState();
@@ -158,7 +164,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   void initState() {
     super.initState();
 
-    videoDetailController = Get.put(VideoDetailController(), tag: heroTag);
+    videoDetailController = Get.put(widget.createController(), tag: heroTag);
 
     introController = _initIntroCtr();
 
@@ -214,6 +220,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     PlPlayerController.setPlayCallBack(
       playCallBack,
       playOwner: (tag: heroTag, type: introController.runtimeType),
+      tvDataStatus: videoDetailController.plPlayerController.isTv
+          ? videoDetailController.tvDataStatus
+          : null,
     );
   }
 
@@ -380,6 +389,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   void didPushNext() {
     super.didPushNext();
     isShowing = false;
+    videoDetailController.suspendTvPlayback();
 
     removeObserverMobile(this);
 
@@ -447,7 +457,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     plPlayerController
       ?..addStatusLister(playerListener)
       ..addPositionListener(positionListener);
-    if (videoDetailController.autoPlay) {
+    if (videoDetailController.plPlayerController.isTv) {
+      videoDetailController.restoreTvPlayback();
+    } else if (videoDetailController.autoPlay) {
       videoDetailController.playerInit(
         autoplay: videoDetailController.playerStatus?.isPlaying ?? false,
       );
@@ -1241,9 +1253,18 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           child: ColoredBox(color: Colors.black, isAntiAlias: false),
         ),
 
-        plPlayer(),
+        if (videoDetailController.plPlayerController.isTv)
+          TvPlayback(
+            controller: videoDetailController.plPlayerController,
+            status: videoDetailController.tvDataStatus,
+            retry: videoDetailController.queryVideoUrl,
+            child: plPlayer(),
+          )
+        else
+          plPlayer(),
 
-        Obx(_buildManualPlay),
+        if (!videoDetailController.plPlayerController.isTv)
+          Obx(_buildManualPlay),
 
         if (videoDetailController.plPlayerController.enableBlock ||
             videoDetailController.continuePlayingPart)

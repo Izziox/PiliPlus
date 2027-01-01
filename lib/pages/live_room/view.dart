@@ -32,6 +32,7 @@ import 'package:PiliPlus/pages/live_room/widgets/header_control.dart';
 import 'package:PiliPlus/pages/live_room/widgets/like_button.dart';
 import 'package:PiliPlus/pages/live_room/widgets/live_player_layout.dart';
 import 'package:PiliPlus/pages/live_room/widgets/live_room_layout.dart';
+import 'package:PiliPlus/pages/tv/playback.dart';
 import 'package:PiliPlus/pages/video/widgets/player_focus.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/models/play_status.dart';
@@ -42,7 +43,6 @@ import 'package:PiliPlus/services/service_locator.dart'
     show videoPlayerServiceHandler;
 import 'package:PiliPlus/utils/android/bindings.g.dart';
 import 'package:PiliPlus/utils/colors.dart';
-import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/mobile_observer.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -65,7 +65,12 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 const baseWhite = Color(0xFFEEEEEE);
 
 class LiveRoomPage extends StatefulWidget {
-  const LiveRoomPage({super.key});
+  const LiveRoomPage({
+    super.key,
+    this.createController = LiveRoomController.new,
+  });
+
+  final LiveRoomController Function(String tag) createController;
 
   @override
   State<LiveRoomPage> createState() => _LiveRoomPageState();
@@ -107,10 +112,11 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   void initState() {
     super.initState();
     addObserverMobile(this);
-    liveController = Get.put(LiveRoomController(heroTag), tag: heroTag);
+    liveController = Get.put(widget.createController(heroTag), tag: heroTag);
     plPlayerController = liveController.plPlayerController
       ..addStatusLister(playerListener);
     _setPlayCallBack();
+    liveController.restoreStreamStatus();
     if (plPlayerController.removeSafeArea) {
       hideSystemBar();
     }
@@ -120,6 +126,9 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     PlPlayerController.setPlayCallBack(
       plPlayerController.play,
       playOwner: _playOwner,
+      tvDataStatus: plPlayerController.isTv
+          ? liveController.tvDataStatus
+          : null,
     );
   }
 
@@ -131,7 +140,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     } else {
       padding = MediaQuery.viewPaddingOf(context);
     }
-    isPortrait = GlobalData().horizontalScreen
+    isPortrait = plPlayerController.horizontalScreen
         ? MediaQuery.isPortraitOf(context)
         : true;
   }
@@ -155,14 +164,22 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   }
 
   Future<void> _onPopNext() async {
+    final retainedPlayer = PlPlayerController.playOwner == _playOwner;
     if (!plPlayerController.isLive) {
       plPlayerController.isLive = true;
       liveController.isLoaded.refresh();
     }
     plPlayerController.danmakuController = liveController.danmakuController;
     _setPlayCallBack();
-    liveController.startService(startDM: false);
-    if (plPlayerController.playerStatus.isPlaying &&
+    liveController
+      ..publishPendingMedia()
+      ..startService(startDM: false);
+    if (!liveController.restoreStreamStatus()) {
+      plPlayerController.addStatusLister(playerListener);
+      return;
+    }
+    if ((!plPlayerController.isTv || retainedPlayer) &&
+        plPlayerController.playerStatus.isPlaying &&
         plPlayerController.cid == null) {
       liveController
         ..danmakuController?.resume()
@@ -174,9 +191,17 @@ class _LiveRoomPageState extends State<LiveRoomPage>
           ..danmakuController?.resume()
           ..startLiveMsgStream();
       }
-      await liveController.playerInit(autoplay: shouldPlay);
+      if (plPlayerController.isTv) {
+        await liveController.playTvStream(autoplay: shouldPlay);
+      } else {
+        await liveController.playerInit(autoplay: shouldPlay);
+      }
     }
-    if (!mounted) return;
+    if (!mounted ||
+        (plPlayerController.isTv &&
+            PlPlayerController.playOwner != _playOwner)) {
+      return;
+    }
     plPlayerController.addStatusLister(playerListener);
   }
 
@@ -210,7 +235,9 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     if (Platform.isAndroid && !plPlayerController.setSystemBrightness) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
-    PlPlayerController.setPlayCallBack(null);
+    if (PlPlayerController.playOwner == _playOwner) {
+      PlPlayerController.setPlayCallBack(null);
+    }
     plPlayerController
       ..removeStatusLister(playerListener)
       ..dispose();
@@ -347,6 +374,14 @@ class _LiveRoomPageState extends State<LiveRoomPage>
             ),
           ],
         ],
+      );
+    }
+    if (plPlayerController.isTv) {
+      player = TvPlayback(
+        controller: plPlayerController,
+        status: liveController.tvDataStatus,
+        retry: liveController.queryLiveUrl,
+        child: player,
       );
     }
     return SimpleColoredBox(

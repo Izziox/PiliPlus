@@ -6,6 +6,7 @@ import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models/dynamics/result.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/dynamic_panel.dart';
+import 'package:PiliPlus/pages/dynamics/widgets/tv_grid.dart';
 import 'package:PiliPlus/pages/member_dynamics/controller.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/utils.dart';
@@ -64,13 +65,43 @@ class _MemberDynamicsPageState extends State<MemberDynamicsPage>
             Obx(
               () => _buildContent(_memberDynamicController.loadingState.value),
             ),
+            tvChild: Obx(
+              () => _buildContent(
+                _memberDynamicController.loadingState.value,
+                tv: true,
+              ),
+            ),
           ),
         ),
       ],
     ),
   );
 
-  Widget _buildContent(LoadingState<List<DynamicItemModel>?> loadingState) {
+  Widget _buildContent(
+    LoadingState<List<DynamicItemModel>?> loadingState, {
+    bool tv = false,
+  }) {
+    if (tv) {
+      return switch (loadingState) {
+        Loading() => const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.all(40),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ),
+        Success(:final response) when response != null && response.isNotEmpty =>
+          TvDynamicGrid(
+            items: response,
+            onLoadMore: _memberDynamicController.onLoadMore,
+            itemBuilder: (_, index) => _itemBuilder(response, index, tv: true),
+          ),
+        Error(:final errMsg) => HttpError(
+          errMsg: errMsg,
+          onReload: _memberDynamicController.onReload,
+        ),
+        _ => HttpError(onReload: _memberDynamicController.onReload),
+      };
+    }
     return switch (loadingState) {
       Loading() => dynSkeleton,
       Success(:final response) =>
@@ -97,11 +128,16 @@ class _MemberDynamicsPageState extends State<MemberDynamicsPage>
     };
   }
 
-  Widget _itemBuilder(List<DynamicItemModel> list, int index) {
+  Widget _itemBuilder(
+    List<DynamicItemModel> list,
+    int index, {
+    bool tv = false,
+  }) {
     if (index == list.length - 1) {
       _memberDynamicController.onLoadMore();
     }
     return DynamicPanel(
+      tvCard: tv,
       item: list[index],
       onRemove: _memberDynamicController.onRemove,
       onSetTop: _memberDynamicController.onSetTop,

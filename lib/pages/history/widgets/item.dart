@@ -101,6 +101,18 @@ class HistoryItem extends StatelessWidget {
                 ),
                 position: PopupMenuPosition.under,
                 itemBuilder: (_) => [
+                  if (onLongPress != null)
+                    PopupMenuItem(
+                      onTap: onLongPress,
+                      height: 38,
+                      child: const Row(
+                        children: [
+                          Icon(Icons.checklist, size: 16),
+                          SizedBox(width: 6),
+                          Text('多选', style: TextStyle(fontSize: 13)),
+                        ],
+                      ),
+                    ),
                   if (item.authorMid != null &&
                       item.authorName?.isNotEmpty == true)
                     PopupMenuItem(

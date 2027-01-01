@@ -4,6 +4,7 @@ import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/sliver/sliver_constrained_cross_axis.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/grid.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
 import 'package:flutter/rendering.dart' show SliverConstraints;
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart'
     show SliverSimpleGridDelegate;
@@ -14,7 +15,17 @@ mixin DynMixin {
     maxCrossAxisExtent: Grid.smallCardWidth * 2,
   );
 
-  Widget buildPage(Widget child) {
+  Widget buildPage(Widget child, {Widget? tvChild}) {
+    if (tvChild != null) {
+      return ValueListenableBuilder<bool>(
+        valueListenable: TvSettings.enabled,
+        builder: (_, enabled, _) => enabled ? tvChild : _buildPage(child),
+      );
+    }
+    return _buildPage(child);
+  }
+
+  Widget _buildPage(Widget child) {
     if (GlobalData().dynamicsWaterfallFlow) {
       return child;
     }

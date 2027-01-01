@@ -6,6 +6,7 @@ import 'package:PiliPlus/pages/dynamics/widgets/action_panel.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/author_panel.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/dyn_content.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/interaction.dart';
+import 'package:PiliPlus/pages/dynamics/widgets/tv_card.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
@@ -20,6 +21,7 @@ class DynamicPanel extends StatelessWidget {
   final VoidCallback? onBlock;
   final VoidCallback? onUnfold;
   final bool isDetailPortraitW;
+  final bool tvCard;
   final Future<LoadingState> Function(bool isPrivate, Object dynId)?
   onSetPubSetting;
   final VoidCallback? onEdit;
@@ -35,6 +37,7 @@ class DynamicPanel extends StatelessWidget {
     this.onBlock,
     this.onUnfold,
     this.isDetailPortraitW = true,
+    this.tvCard = false,
     this.onSetPubSetting,
     this.onEdit,
     this.onSetReplySubject,
@@ -57,6 +60,14 @@ class DynamicPanel extends StatelessWidget {
       onEdit: onEdit,
       onSetReplySubject: onSetReplySubject,
     );
+
+    if (tvCard && !isDetail && !isSave) {
+      return TvDynamicCard(
+        item: item,
+        onMore: authorWidget.morePanel,
+        onUnfold: onUnfold,
+      );
+    }
 
     void showMore() => _imageSaveDialog(context, authorWidget.morePanel);
 

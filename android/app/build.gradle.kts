@@ -7,6 +7,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val isTv2 = project.hasProperty("tv2")
+require(!(isTv2 && project.hasProperty("dev"))) { "TV2 and dev variants are mutually exclusive" }
+
 val agpMajorVersion = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION
     .substringBefore('.')
     .toInt()
@@ -28,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.piliplus"
+        applicationId = if (isTv2) "com.example.piliplus.tv2" else "com.example.piliplus"
         minSdk = flutter.minSdkVersion
         targetSdk = 37
         versionCode = flutter.versionCode
@@ -55,7 +58,7 @@ android {
     }
 
     buildFeatures {
-        if (project.hasProperty("dev")) {
+        if (isTv2 || project.hasProperty("dev")) {
             resValues = true
         }
     }
@@ -65,6 +68,9 @@ android {
             signingConfig = config ?: signingConfigs["debug"]
         }
         release {
+            if (isTv2) {
+                resValue("string", "app_name", "PiliPlus TV2")
+            }
             if (project.hasProperty("dev")) {
                 applicationIdSuffix = ".dev"
                 resValue(

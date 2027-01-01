@@ -11,6 +11,8 @@ import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/extension/scroll_controller_ext.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
+import 'package:PiliPlus/models/common/dynamic/up_panel_position.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' show TabController;
@@ -30,7 +32,9 @@ class DynamicsController
   late bool showLiveUp = Pref.expandDynLivePanel;
   late final _showAllUp = Pref.dynamicsShowAllFollowedUp;
 
-  final upPanelPosition = Pref.upPanelPosition;
+  UpPanelPosition get upPanelPosition => TvSettings.enabled.value
+      ? UpPanelPosition.leftFixed
+      : Pref.upPanelPosition;
 
   @override
   final AccountService accountService = Get.find<AccountService>();

@@ -2,6 +2,8 @@ import 'package:PiliPlus/common/widgets/reorder_mixin.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/http/fav.dart';
 import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/pages/tv/sort_item.dart';
+import 'package:PiliPlus/utils/tv_mode.dart';
 import 'package:PiliPlus/models_new/fav/fav_folder/list.dart';
 import 'package:PiliPlus/pages/fav/video/controller.dart';
 import 'package:PiliPlus/pages/fav/video/widgets/item.dart';
@@ -42,6 +44,8 @@ class _FavFolderSortPageState extends State<FavFolderSortPage>
       appBar: AppBar(
         title: const Text('收藏夹排序'),
         actions: [
+          if (TvSettings.enabled.value)
+            TextButton(onPressed: Get.back, child: const Text('取消')),
           TextButton(
             onPressed: () async {
               final res = await FavHttp.sortFavFolder(
@@ -57,12 +61,19 @@ class _FavFolderSortPageState extends State<FavFolderSortPage>
                 res.toast();
               }
             },
-            child: const Text('完成'),
+            child: Text(TvSettings.enabled.value ? '保存排序' : '完成'),
           ),
           const SizedBox(width: 16),
         ],
       ),
-      body: _buildBody,
+      body: TvSettings.enabled.value
+          ? Column(
+              children: [
+                const TvSortHint(),
+                Expanded(child: _buildBody),
+              ],
+            )
+          : _buildBody,
     );
   }
 
@@ -87,7 +98,7 @@ class _FavFolderSortPageState extends State<FavFolderSortPage>
       itemBuilder: (context, index) {
         final item = sortList[index];
         final key = item.id.toString();
-        return SizedBox(
+        final child = SizedBox(
           key: Key(key),
           height: 110,
           child: FavVideoItem(
@@ -98,6 +109,17 @@ class _FavFolderSortPageState extends State<FavFolderSortPage>
                 : null,
           ),
         );
+        return TvSettings.enabled.value
+            ? TvSortItem(
+                key: Key(key),
+                title: item.title,
+                index: index,
+                count: sortList.length,
+                minIndex: 1,
+                onMove: onReorderItem,
+                child: child,
+              )
+            : child;
       },
     );
   }
