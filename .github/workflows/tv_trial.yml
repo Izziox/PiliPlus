@@ -72,7 +72,19 @@ jobs:
           # Existing local TV2 releases use 5794. Preserve monotonic updates.
           code="$((count + 4))"
           echo "TV2_VERSION_CODE=$code" >> "$GITHUB_ENV"
-          pwsh -NoProfile -NonInteractive -File lib/scripts/build.ps1 android -buildName 2.2.2-remote-ui -buildCode "$code"
+          pwsh -NoProfile -NonInteractive -File lib/scripts/build.ps1 android
+          python3 - "$code" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          path = Path('pili_release.json')
+          data = json.loads(path.read_text(encoding='utf-8-sig'))
+          data['pili.name'] = '2.2.2-remote-ui'
+          data['pili.code'] = int(sys.argv[1])
+          path.write_text(json.dumps(data, separators=(',', ':')) + '\n')
+          PY
+          echo "version=2.2.2-remote-ui+$code" >> "$GITHUB_ENV"
 
       - name: Check tests and analysis against the existing baseline
         run: python3 tool/check_ci_baseline.py
@@ -80,7 +92,8 @@ jobs:
       - name: Build the ARM64 TV2 release
         run: |
           flutter --no-version-check build apk --release --target-platform android-arm64 --split-per-abi \
-            --android-project-arg tv2=1 --dart-define-from-file=pili_release.json --no-pub
+            --android-project-arg tv2=1 --build-name 2.2.2-remote-ui \
+            --build-number "$TV2_VERSION_CODE" --dart-define-from-file=pili_release.json --no-pub
 
       - name: Sign with the existing TV2 certificate and inspect
         env:
